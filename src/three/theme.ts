@@ -1,0 +1,18 @@
+export const LAB_3D_COLORS = {
+  background: '#020617',
+  ground: '#0f172a',
+  gridPrimary: '#1e293b',
+  gridSecondary: '#0f172a',
+  keyLight: '#e0f2fe',
+  fillLight: '#93c5fd',
+  rimLight: '#22d3ee',
+  selection: '#67e8f9',
+  pending: '#fbbf24',
+  reactant: '#22d3ee',
+  changing: '#fbbf24',
+  product: '#34d399',
+  bondDefault: '#94a3b8',
+  bondWireframe: '#67e8f9',
+  bondBreaking: '#f87171',
+  bondForming: '#34d399',
+} as const
