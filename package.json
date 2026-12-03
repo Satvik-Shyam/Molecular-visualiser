@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "dev:server": "node server/index.mjs",
+    "dev:all": "node server/index.mjs & vite"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

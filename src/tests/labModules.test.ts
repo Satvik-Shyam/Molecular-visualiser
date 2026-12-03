@@ -3,9 +3,19 @@ import { labModules } from '../components/laboratory/labModules'
 import { useUiStore } from '../hooks/useAppStore'
 import { DEFAULT_ACTIVE_MODULE, LAB_MODULE_IDS } from '../types/app'
 
+const expectedModuleIds = [
+  'molecule-explorer',
+  'molecular-library',
+  'species-explorer',
+  'what-if-lab',
+  'molecule-builder',
+  'reaction-lab',
+] as const
+
 describe('laboratory modules', () => {
-  it('exposes every planned module in order', () => {
-    expect(labModules.map((module) => module.id)).toEqual([...LAB_MODULE_IDS])
+  it('exposes every module in order', () => {
+    expect(labModules.map((module) => module.id)).toEqual([...expectedModuleIds])
+    expect([...LAB_MODULE_IDS]).toEqual([...expectedModuleIds])
   })
 
   it('uses unique module ids', () => {
@@ -15,19 +25,5 @@ describe('laboratory modules', () => {
 
   it('starts with Molecule Explorer active', () => {
     expect(useUiStore.getState().activeModule).toBe(DEFAULT_ACTIVE_MODULE)
-  })
-
-  it('marks Explorer, Library, What-If Lab, Builder, and Reaction Lab as available', () => {
-    const availableIds = labModules
-      .filter((module) => module.status === 'available')
-      .map((module) => module.id)
-
-    expect(availableIds).toEqual([
-      'molecule-explorer',
-      'molecular-library',
-      'what-if-lab',
-      'molecule-builder',
-      'reaction-lab',
-    ])
   })
 })

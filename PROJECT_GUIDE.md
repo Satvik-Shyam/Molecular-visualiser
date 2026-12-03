@@ -91,7 +91,7 @@ Current validated baseline:
 - `npm install`: up to date, 0 vulnerabilities
 - `npm run build`: passes with no chunk-size warning
 - `npm run lint`: clean
-- `npm test`: 22 test files, 111 tests passed
+- `npm test`: 22 test files, 110 tests passed
 
 A harmless Three.js CommonJS deprecation notice may appear in test output because a dependency still uses `require("three")`.
 
@@ -114,7 +114,7 @@ Core stack:
 - Vitest 4
 - Oxlint 1
 
-The application shell includes a header, sidebar, central 3D workspace, right-side information panel, and status bar. Available lab modules are real. Planned modules are explicitly labeled placeholders and must never look implemented.
+The application shell includes a header, sidebar, central 3D workspace, right-side information panel, and status bar. The sidebar exposes five implemented lab modules only; no coming-soon modules are presented.
 
 ## 3. Architecture rules
 
@@ -144,14 +144,12 @@ Registered lab modules in order:
 
 - `molecule-explorer` — available; default active module
 - `molecular-library` — available
+- `species-explorer` — available
 - `what-if-lab` — available
 - `molecule-builder` — available
 - `reaction-lab` — available
-- `geometry-lab` — planned
-- `vibration-lab` — planned
-- `challenges` — planned
 
-Available modules mount real 3D scenes and controls. Planned modules use `ModulePlaceholder` and `PlannedInfoPanel`, and pass no 3D scene into `Workspace`.
+All registered modules mount real 3D scenes and controls.
 
 ## 5. State slices
 
@@ -160,24 +158,27 @@ Available modules mount real 3D scenes and controls. Planned modules use `Module
 - `useBuilderStore`: mutable builder molecule graph, tools, element/bond-order selection, selection state, first bond atom, status text, id counters, undo/redo, and drag history.
 - `useWhatIfStore`: immutable reference molecule, modified molecule, geometry/substitution modes, dipoles, visualization toggles, vector scale, camera sync, substitution history, and reset actions.
 - `useReactionStore`: active reaction, normalized progress, playback state, speed, status text, and deterministic play/pause/reset/seek/stage actions.
+- `useSpeciesExplorerStore`: species query/results, selected species, PubChem properties, structure result, AI/fallback explanation, loading/error state, and formation playback state.
 
 ## 6. Data flow
 
 1. `useUiStore` stores the active lab module id.
-2. `AppShell` resolves the module definition and component from registries, including planned modules.
-3. `Workspace` mounts the shared `SceneCanvas` for Molecule Explorer and Molecular Library, `WhatIfComparisonScene` for What-If Lab, `ReactionSceneCanvas` for Reaction Lab, `BuilderSceneCanvas` for Molecule Builder, and no scene for planned modules.
+2. `AppShell` resolves the module definition and component from registries.
+3. `Workspace` mounts the shared `SceneCanvas` for Molecule Explorer and Molecular Library, `WhatIfComparisonScene` for What-If Lab, `ReactionSceneCanvas` for Reaction Lab, `BuilderSceneCanvas` for Molecule Builder, and `SceneCanvas` with species molecules for Chemical Species Explorer.
 4. Scene canvases pass explicit props into pure 3D components and suppress viewer-store selection when a molecule override is supplied.
-5. `InfoPanel` switches between viewer, What-If, reaction, builder, and planned-module information panels.
+5. `InfoPanel` switches between viewer, What-If, reaction, builder, and species information panels.
 6. Library selection sets the viewer molecule, clears stale atom selection, and requests camera framing.
-7. What-If geometry controls recompute the modified molecule from an immutable reference; substitution controls apply a pure structural transformation and keep undo history.
-8. The pure dipole engine calculates bond dipoles and vector resultants from actual modified coordinates.
-9. `WhatIfComparisonScene` renders original and experimental structures with a shared fit radius; synchronized camera poses apply immediately to avoid feedback loops.
-10. `useReactionStore` owns normalized timeline progress and playback state.
-11. `ReactionSceneCanvas` converts progress into a deterministic frame using pure reaction animation logic and passes molecule/highlight state into shared renderers.
-12. Reaction validation checks equation balance, element conservation, atom identity, bond-event direction, and stage coverage.
-13. `SceneControls` eases normal framing changes but applies synchronized comparison poses immediately.
-14. Builder graph operations are immutable helpers; Zustand actions own history and interaction state.
-15. Builder id counters are re-derived from restored or cleared molecules to prevent duplicate ids after undo/redo.
+7. Species selection loads PubChem properties/structure through `speciesService` (3D SDF, 2D fallback, or monatomic fallback) and stores warnings/errors; explanation requests go to `/api/explain-species`.
+8. The backend proxy reads `DEEPSEEK_API_KEY` from server env, validates input, calls DeepSeek, and returns sanitized educational JSON; frontend falls back to curated explanation on failure.
+9. What-If geometry controls recompute the modified molecule from an immutable reference; substitution controls apply a pure structural transformation and keep undo history.
+10. The pure dipole engine calculates bond dipoles and vector resultants from actual modified coordinates.
+11. `WhatIfComparisonScene` renders original and experimental structures with a shared fit radius; synchronized camera poses apply immediately to avoid feedback loops.
+12. `useReactionStore` owns normalized timeline progress and playback state.
+13. `ReactionSceneCanvas` converts progress into a deterministic frame using pure reaction animation logic and passes molecule/highlight state into shared renderers.
+14. Reaction validation checks equation balance, element conservation, atom identity, bond-event direction, and stage coverage.
+15. `SceneControls` eases normal framing changes but applies synchronized comparison poses immediately.
+16. Builder graph operations are immutable helpers; Zustand actions own history and interaction state.
+17. Builder id counters are re-derived from restored or cleared molecules to prevent duplicate ids after undo/redo.
 
 ## 7. Visual and product behavior
 
@@ -187,9 +188,19 @@ Available modules mount real 3D scenes and controls. Planned modules use `Module
 - Camera reframing eases through the existing `OrbitControls` instance.
 - CSS design tokens and reusable classes live in `src/index.css`.
 - Module transitions are short and respect reduced motion through both `MotionConfig reducedMotion="user"` and CSS.
-- Planned modules stay labeled as planned.
+- Only implemented modules are exposed in the sidebar.
 - No audio is implemented; placeholder audio was intentionally avoided.
 - Production bundling splits React, motion, icons, state, R3F, Drei, Three.js addons, and Three.js core into cached chunks. The remaining `three-core` chunk is a single upstream module.
+
+## 7.1 Chemical Species Explorer
+
+- **Frontend**: `src/components/species/ChemicalSpeciesExplorerModule.tsx`, `src/components/layout/SpeciesInfoPanel.tsx`, `src/store/slices/speciesExplorerSlice.ts`.
+- **Data/services**: `src/data/chemicalSpecies/speciesRegistry.ts`, `src/services/pubchemService.ts`, `src/services/speciesService.ts`, `src/chemistry/parsers/sdfParser.ts`.
+- **Backend proxy**: `server/index.mjs` exposes `POST /api/explain-species` and `GET /api/health`; reads `DEEPSEEK_API_KEY` from server env only.
+- **API sources**: PubChem PUG REST for properties/synonyms/SDF; DeepSeek chat completions for educational explanations only.
+- **Security**: never use `VITE_DEEPSEEK*`; `.env.example` contains placeholders; real env files are gitignored.
+- **Supported initial species**: Fluoride (F⁻), Chloride (Cl⁻), Nitrate (NO₃⁻), Nitrite (NO₂⁻), Sulphate (SO₄²⁻), Phosphate (PO₄³⁻), Carbonate (CO₃²⁻), Ammonium (NH₄⁺), Hydroxide (OH⁻).
+- **Limitations**: PubChem 3D conformers may be unavailable (monatomic ions, some records); 2D fallback/monatomic representation is labeled. Formation visualizations are curated/conceptual and not reaction mechanisms/kinetics. AI explanations are educational summaries and have curated fallback.
 
 ## 8. File map
 
@@ -265,10 +276,9 @@ Available modules mount real 3D scenes and controls. Planned modules use `Module
 
 - `src/components/layout/AppShell.tsx` — Top-level application shell; resolves active module and selects the correct 3D scene.
 - `src/components/layout/Header.tsx` — Header with brand, module status badge, sidebar toggle, and viewer controls.
-- `src/components/layout/InfoPanel.tsx` — Routes inspector content to builder, What-If, reaction, planned, or viewer panels.
-- `src/components/layout/PlannedInfoPanel.tsx` — Inspector for planned modules.
+- `src/components/layout/InfoPanel.tsx` — Routes inspector content to builder, What-If, reaction, or viewer panels.
 - `src/components/layout/ReactionInfoPanel.tsx` — Reaction equation, validation, active stage, event status, and conservation details.
-- `src/components/layout/Sidebar.tsx` — Module navigation with available/planned labels and accessibility states.
+- `src/components/layout/Sidebar.tsx` — Navigation for the five implemented lab modules with active-state accessibility.
 - `src/components/layout/StatusBar.tsx` — Active module, validation, selection, and reaction progress status.
 - `src/components/layout/ViewerInfoPanel.tsx` — Viewer molecule, geometry, polarity, and selected atom details.
 - `src/components/layout/WhatIfInfoPanel.tsx` — What-If geometry, dipole, substitution, and status details.
@@ -276,7 +286,6 @@ Available modules mount real 3D scenes and controls. Planned modules use `Module
 
 ### `src/components/laboratory/`
 
-- `src/components/laboratory/ModulePlaceholder.tsx` — Shared labeled placeholder for planned modules.
 - `src/components/laboratory/ViewerControls.tsx` — Rendering mode segmented control and camera reset button.
 - `src/components/laboratory/labModules.ts` — Ordered `labModules` array.
 - `src/components/laboratory/moduleMetadata.ts` — Metadata, statuses, icons, and labels for all eight lab modules.
@@ -284,18 +293,15 @@ Available modules mount real 3D scenes and controls. Planned modules use `Module
 
 ### `src/components/laboratory/modules/`
 
-- `src/components/laboratory/modules/ChallengesModule.tsx` — Planned Challenges placeholder container.
-- `src/components/laboratory/modules/GeometryLabModule.tsx` — Planned Geometry Lab placeholder container.
 - `src/components/laboratory/modules/MoleculeBuilderModule.tsx` — Builder overlay container with toolbar, element selector, and hints.
 - `src/components/laboratory/modules/MoleculeExplorerModule.tsx` — Molecule Explorer overlay/help content.
 - `src/components/laboratory/modules/MolecularLibraryModule.tsx` — Molecular Library search and molecule cards.
 - `src/components/laboratory/modules/ReactionLabModule.tsx` — Reaction selection, playback, timeline, speed, stage, and legend controls.
-- `src/components/laboratory/modules/VibrationLabModule.tsx` — Planned Vibration Lab placeholder container.
 - `src/components/laboratory/modules/WhatIfLabModule.tsx` — What-If geometry/substitution controls, toggles, undo/reset, and status.
 
 ### `src/components/ui/`
 
-- `src/components/ui/Badge.tsx` — Toned badge primitive for accent, neutral, success, warning, danger, and planned states.
+- `src/components/ui/Badge.tsx` — Toned badge primitive for accent, neutral, success, warning, and danger states.
 - `src/components/ui/Button.tsx` — Button primitive with variants and sizes.
 - `src/components/ui/IconButton.tsx` — Accessible icon button primitive.
 - `src/components/ui/InfoPanelShell.tsx` — Shared inspector shell.
@@ -457,7 +463,7 @@ Available modules mount real 3D scenes and controls. Planned modules use `Module
 A change is complete only when:
 
 1. The requested behavior is implemented without fake functionality.
-2. Planned features remain labeled as planned.
+2. Only implemented modules are exposed in the sidebar.
 3. Chemistry logic stays pure and separate from rendering/state.
 4. Existing tests are not weakened.
 5. New behavior has appropriate tests when practical.

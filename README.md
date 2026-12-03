@@ -4,11 +4,12 @@ MolecuLab is a modular React 19, TypeScript, and Vite foundation for interactive
 
 ## Current scope
 
-This repository contains the application shell, the Molecular Library, the Molecular What-If Lab, the Reaction Lab, the shared 3D Molecule Explorer, the Molecule Builder, and Milestone 9 visual/interaction polish:
+This repository contains the application shell, the Molecular Library, the Chemical Species Explorer, the Molecular What-If Lab, the Reaction Lab, the shared 3D Molecule Explorer, the Molecule Builder, and Milestone 9 visual/interaction polish:
 
 - Dark laboratory interface with top toolbar, module sidebar, 3D workspace, and information panel.
 - Molecular Library with eight predefined molecules, search by name or formula, molecule cards, and documented reference geometry/property metadata.
 - Library molecules: H₂O, CO₂, CH₄, NH₃, BF₃, HCl, SO₂, and CH₂O.
+- Chemical Species Explorer with PubChem-backed species search, authoritative chemical properties, 3D/2D structure retrieval via PubChem SDF, monatomic-ion fallback handling, curated/conceptual formation visualizations, and DeepSeek-backed educational explanations through a server-side proxy.
 - Molecule Explorer with orbit, zoom, pan, camera reset, ball and stick, space filling, and wireframe rendering modes.
 - Selection in the library loads the molecule into the same viewer used by Molecule Explorer; no separate 3D renderer is used.
 - Molecular What-If Lab with reference-derived bond-angle and equivalent-bond-length sliders, approximate bond/molecular dipole visualization, responsive original-versus-experimental 3D viewports with shared-scale camera framing and optional synchronized orbit/pan, structural atom substitutions (CH₄ → CH₃Cl, H₂O → H₂S, NH₃ → PH₃), undo/restore, exact reset, hypothetical geometry labels, and rule-based explanations; the shared 3D renderer is reused.
@@ -17,8 +18,8 @@ This repository contains the application shell, the Molecular Library, the Molec
 - Element palette for B, H, C, N, O, F, P, S, Cl, Br, and I.
 - Reusable atom, bond, molecule renderer, molecule scene, and shared laboratory environment components.
 - Coherent design tokens, badge tones, buttons, icon buttons, segmented controls, and a shared information-panel shell.
-- Planned modules rendered as clearly labeled placeholders with an explicit "not implemented" information panel.
-- No full chemistry engine, general reaction-prediction engine, vibration engine, quantum-chemistry model, electron-density calculation, or Kekule.js integration yet. Library polarity labels use documented reference metadata; What-If Lab uses a simplified relative dipole model and explicitly hypothetical geometry changes; Reaction Lab animates only curated datasets and makes no kinetics, mechanism, activation-energy, or transition-state claims.
+- Six implemented lab modules exposed in the sidebar; no coming-soon navigation remains.
+- No full chemistry engine, general reaction-prediction engine, vibration engine, quantum-chemistry model, electron-density calculation, or Kekule.js integration yet. Library polarity labels use documented reference metadata; What-If Lab uses a simplified relative dipole model and explicitly hypothetical geometry changes; Reaction Lab animates only curated datasets and makes no kinetics, mechanism, activation-energy, or transition-state claims; Chemical Species Explorer uses authoritative PubChem data for structures/properties and AI only for educational explanations.
 
 The separate AtomSynesthesia3D reference repository is intentionally untouched.
 
@@ -43,7 +44,7 @@ The animation is a teaching visualization of stoichiometric rearrangement. It do
 - Camera reframing eases smoothly when molecules, reactions, substitutions, or visible fit bounds change; synchronized comparison cameras still apply poses immediately to avoid feedback loops.
 - Panels, controls, chips, ranges, scroll areas, and focus rings share global CSS tokens and reusable UI primitives.
 - Module switches use short opacity/position transitions with `MotionConfig reducedMotion="user"` and a global reduced-motion CSS fallback.
-- Planned modules are navigable only to explicit placeholders; they never render a working-looking but unimplemented simulation.
+- The sidebar lists only implemented modules; no planned or coming-soon items are shown.
 - Responsive layouts keep desktop sidebars on large screens, stack panels on narrow screens, hide the inactive sidebar-label toggle below `xl`, and let comparison viewports split from `lg` upward.
 - No optional audio was added: there is no suitable license-cleared sound set or dependency-free synth requirement in this milestone, so placeholder sounds were avoided.
 - Production bundling splits React, motion, icons, state, R3F, Drei, Three.js addons, and Three.js core into cached vendor chunks; the remaining `three-core` chunk is a single upstream module.
@@ -57,8 +58,21 @@ The animation is a teaching visualization of stoichiometric rearrangement. It do
 
 ```bash
 npm install
+cp .env.example .env
+# Add your DeepSeek key to .env (server-side only)
+npm run dev:server
 npm run dev
 ```
+
+`npm run dev:server` starts the lightweight API proxy on `http://localhost:8787`. Vite proxies `/api/*` requests to it during development.
+
+## Chemical Species Explorer
+
+- **Data source**: PubChem PUG REST for chemical properties and SDF structures (authoritative).
+- **AI explanations**: DeepSeek via server-side proxy endpoint `/api/explain-species`. The key is read from `DEEPSEEK_API_KEY` and never exposed to the browser.
+- **Initial supported species**: F⁻, Cl⁻, NO₃⁻, NO₂⁻, SO₄²⁻, PO₄³⁻, CO₃²⁻, NH₄⁺, OH⁻.
+- **Structure handling**: attempts PubChem 3D SDF, falls back to 2D SDF, then monatomic/supported fallback. Atom coordinates are never fabricated as PubChem data.
+- **Formation visualizations**: curated for simple ion electron-gain cases and conceptual/labelled for polyatomic ions; no fake reaction mechanisms or kinetics.
 
 ## Validation
 

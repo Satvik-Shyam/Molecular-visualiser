@@ -1,8 +1,8 @@
 import { BuilderInfoPanel } from '../builder/BuilderInfoPanel'
-import { PlannedInfoPanel } from './PlannedInfoPanel'
 import { ReactionInfoPanel } from './ReactionInfoPanel'
 import { ViewerInfoPanel } from './ViewerInfoPanel'
 import { WhatIfInfoPanel } from './WhatIfInfoPanel'
+import { SpeciesInfoPanel } from './SpeciesInfoPanel'
 import type { LabModuleDefinition } from '../../types/app'
 
 interface InfoPanelProps {
@@ -10,10 +10,6 @@ interface InfoPanelProps {
 }
 
 export function InfoPanel({ module }: InfoPanelProps) {
-  if (module.status === 'coming-soon') {
-    return <PlannedInfoPanel module={module} />
-  }
-
   if (module.id === 'molecule-builder') {
     return <BuilderInfoPanel module={module} />
   }
@@ -24,6 +20,10 @@ export function InfoPanel({ module }: InfoPanelProps) {
 
   if (module.id === 'reaction-lab') {
     return <ReactionInfoPanel module={module} />
+  }
+
+  if (module.id === 'species-explorer') {
+    return <SpeciesInfoPanel module={module} />
   }
 
   return <ViewerInfoPanel module={module} />

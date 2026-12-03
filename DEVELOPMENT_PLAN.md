@@ -137,6 +137,14 @@
 10. Final integration issues discovered and fixed: planned modules now render honest placeholders and planned information panels, status semantics follow module status, builder clear/undo/redo no longer desynchronize numeric ids, badge color conflicts were replaced with tones, and stale viewer selection no longer highlights explicit reaction/comparison molecules.
 11. Final validation: `npm install` up to date with 0 vulnerabilities; `npm run build` passed with no warning; `npm run lint` clean; `npm test` passed 22 files and 111 tests. Remaining limitations are unchanged chemistry scope limits: no chemistry engine, general reaction prediction, kinetics, quantum chemistry, molecular dynamics, AI features, or audio.
 
+## Milestone 9 presentation cleanup
+
+- Removed Geometry Lab, Vibration Lab, and Challenges from `LAB_MODULE_IDS`, metadata, registries, sidebar navigation, placeholder rendering, and information-panel routing.
+- Deleted `ModulePlaceholder`, `PlannedInfoPanel`, and the three placeholder module containers.
+- Simplified module definitions by removing module status and planned styling, including the planned badge tone and planned status dot.
+- Updated module tests and documentation so the app exposes only the five implemented lab modules.
+- Validation after cleanup: `npm install` reported 0 vulnerabilities, `npm run build` passed with no chunk-size warning, `npm run lint` was clean, and `npm test` passed 22 files and 110 tests.
+
 ## Phase 5: validation
 
 Run and report:

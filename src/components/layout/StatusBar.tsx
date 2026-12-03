@@ -9,6 +9,8 @@ import {
   useViewerStore,
   useWhatIfStore,
 } from '../../hooks/useAppStore'
+import { useSpeciesExplorerStore } from '../../store/slices/speciesExplorerSlice'
+import { getChemicalSpeciesById } from '../../data/chemicalSpecies/speciesRegistry'
 import { labModules } from '../laboratory/labModules'
 
 export function StatusBar() {
@@ -28,7 +30,9 @@ export function StatusBar() {
   const isBuilder = activeModule.id === 'molecule-builder'
   const isWhatIf = activeModule.id === 'what-if-lab'
   const isReaction = activeModule.id === 'reaction-lab'
-  const isPlanned = activeModule.status === 'coming-soon'
+  const isSpecies = activeModule.id === 'species-explorer'
+  const selectedSpeciesId = useSpeciesExplorerStore((state) => state.selectedSpeciesId)
+  const selectedSpecies = selectedSpeciesId ? getChemicalSpeciesById(selectedSpeciesId) : undefined
   const reaction =
     REACTIONS.find((candidate) => candidate.id === reactionId) ?? REACTIONS[0]
   const reactionValid = validateReactionCached(reaction).valid
@@ -42,11 +46,7 @@ export function StatusBar() {
   let detail = 'No atom selected'
   let statusLabel = 'Viewer active'
 
-  if (isPlanned) {
-    tone = 'planned'
-    detail = 'Planned module · not implemented'
-    statusLabel = 'Planned module'
-  } else if (isBuilder) {
+  if (isBuilder) {
     tone = warningCount > 0 ? 'warning' : 'success'
     detail = `${builderMolecule.atoms.length} atoms · ${builderMolecule.bonds.length} bonds · ${warningCount} warnings`
     statusLabel = 'Builder active'
@@ -56,6 +56,10 @@ export function StatusBar() {
       ? 'Balanced · atom identity preserved'
       : 'Reaction validation issue'
     statusLabel = 'Reaction Lab active'
+  } else if (isSpecies) {
+    tone = 'accent'
+    detail = 'PubChem data · educational explanation'
+    statusLabel = 'Species Explorer active'
   } else if (isWhatIf) {
     tone = whatIfDipole.polar ? 'warning' : 'success'
     detail = `${whatIfDipole.polar ? 'Polar' : 'Effectively nonpolar'} · ${whatIfDipole.magnitude.toFixed(2)} model units`
@@ -65,13 +69,13 @@ export function StatusBar() {
     detail = 'Atom selected'
   }
 
-  const centerDetail = isPlanned
-    ? activeModule.description
-    : isBuilder
-      ? builderStatus
-      : isReaction
-        ? `${reaction.name} · ${reactionPercent}%`
-        : `${activeViewerMolecule.name} · ${activeViewerMolecule.formula}`
+  const centerDetail = isBuilder
+    ? builderStatus
+    : isReaction
+      ? `${reaction.name} · ${reactionPercent}%`
+      : isSpecies
+        ? selectedSpecies ? `${selectedSpecies.name} · ${selectedSpecies.displayFormula}` : 'Search species, inspect 3D structure, and review formation'
+      : `${activeViewerMolecule.name} · ${activeViewerMolecule.formula}`
 
   return (
     <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-800 bg-slate-950 px-4 py-2 text-xs text-slate-500">
@@ -99,10 +103,6 @@ function cnStatusDot(tone: BadgeTone): string {
 
   if (tone === 'danger') {
     return 'h-2 w-2 rounded-full bg-red-400'
-  }
-
-  if (tone === 'planned') {
-    return 'h-2 w-2 rounded-full bg-violet-400'
   }
 
   if (tone === 'accent') {

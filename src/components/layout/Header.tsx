@@ -14,11 +14,11 @@ export function Header() {
   const activeModule =
     labModules.find((module) => module.id === activeModuleId) ?? labModules[0]
   const isViewerModule =
-    activeModule.status === 'available' &&
-    (activeModule.id === 'molecule-explorer' ||
-      activeModule.id === 'molecular-library' ||
-      activeModule.id === 'what-if-lab' ||
-      activeModule.id === 'reaction-lab')
+    activeModule.id === 'molecule-explorer' ||
+    activeModule.id === 'molecular-library' ||
+    activeModule.id === 'species-explorer' ||
+    activeModule.id === 'what-if-lab' ||
+    activeModule.id === 'reaction-lab'
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-800 bg-slate-950/95 px-4 backdrop-blur">
@@ -38,11 +38,7 @@ export function Header() {
 
       <div className="flex min-w-0 items-center gap-2 overflow-x-auto">
         <div className="hidden shrink-0 lg:block">
-          <Badge
-            tone={activeModule.status === 'coming-soon' ? 'planned' : 'accent'}
-          >
-            {activeModule.label}
-          </Badge>
+          <Badge tone="accent">{activeModule.label}</Badge>
         </div>
         {isViewerModule && <ViewerControls />}
         <IconButton

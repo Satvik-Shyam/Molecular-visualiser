@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import type { LabModuleDefinition } from '../../types/app'
-import { Badge } from './Badge'
 
 interface InfoPanelShellProps {
   module: LabModuleDefinition
@@ -14,7 +13,6 @@ export function InfoPanelShell({
   eyebrow = 'Inspector',
 }: InfoPanelShellProps) {
   const Icon = module.icon
-  const isPlanned = module.status === 'coming-soon'
 
   return (
     <aside
@@ -27,12 +25,9 @@ export function InfoPanelShell({
             <Icon className="h-4 w-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-slate-500">
-                {eyebrow}
-              </p>
-              {isPlanned && <Badge tone="planned">Planned</Badge>}
-            </div>
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-slate-500">
+              {eyebrow}
+            </p>
             <h2 className="mt-1 text-sm font-semibold text-slate-100">
               {module.label}
             </h2>
